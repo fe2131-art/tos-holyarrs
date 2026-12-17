@@ -1,0 +1,60 @@
+version: "3.8"
+
+services:
+  __APP_ID__:
+    # HolyArrs 1.4.3: one self-hosted app replacing six *arr apps
+    # (Sonarr, Radarr, Lidarr, Bazarr, Prowlarr, Overseerr).
+    # Single static Go binary on a scratch image, single port
+    # 6262. Packaged unmodified from the official
+    # holyarrs/holyarrs Docker Hub image, version pinned 1.4.3
+    # for amd64 and arm64 (verified from the Docker Hub API),
+    # not latest. Licence: AGPL-3.0 (upstream LICENSE bundled
+    # verbatim as upstream-LICENSE.txt). This package is not
+    # affiliated with or endorsed by the HolyArrs project.
+    image: holyarrs/holyarrs:1.4.3
+    container_name: __APP_ID__
+    restart: unless-stopped
+    # Web UI only: <NAS>:19301 (6262 inside the container, the
+    # only published port). No default password: whoever opens
+    # HolyArrs first creates the owner account, so set it up
+    # immediately. Keep port 19301 on a trusted LAN only, never
+    # expose it directly to the internet (see the .lang).
+    ports:
+      - "19301:6262"
+    # App data folder: settings, databases, the master key,
+    # backups and logs all live under /config (upstream default).
+    volumes:
+      - /Volume1/DockerAppData/__APP_ID__/config:/config
+    # PUID/PGID 1000:1000 (upstream defaults). The image starts
+    # as root only to hand /config to PUID:PGID and then restarts
+    # itself as that user; running with user 1000:1000 skips the
+    # switch entirely, so this package never runs as root.
+    # HOLYARRS_UPDATE_CHECK=off: the daily new-version check is
+    # off from the first start, so no update request is sent.
+    # TZ=Asia/Tokyo: schedules and log times in local time.
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Asia/Tokyo
+      - HOLYARRS_UPDATE_CHECK=off
+    # Runs as an unprivileged user (uid/gid 1000:1000). The
+    # upstream image documents this form: run with user
+    # "<uid>:<gid>" to skip the root-to-user switch.
+    user: "1000:1000"
+    # The image is scratch (no shell, curl or wget), but the
+    # server binary has a dedicated -healthcheck mode, and the
+    # image's own HEALTHCHECK uses exactly this probe: it calls
+    # the server at 127.0.0.1:6262 and exits non-zero if the
+    # check fails. Verified live: exit 0 against the running
+    # server, exit 1 against a stopped one.
+    healthcheck:
+      test: ["CMD", "/holyarrs", "-healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+x-app-meta:
+  web:
+    port: 19301
+    protocol: http
