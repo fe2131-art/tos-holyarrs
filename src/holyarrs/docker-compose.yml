@@ -23,20 +23,33 @@ services:
       - "19301:6262"
     # App data folder: settings, databases, the master key,
     # backups and logs all live under /config (upstream default).
+    # Media folders are separate mounts from the same app data
+    # folder: a Library folder may not sit inside or around
+    # /config (the app refuses such paths), so /movies, /tv,
+    # /music and /downloads are mounted beside it. Point
+    # Library folders at /movies, /tv and /music in the app.
     volumes:
       - /Volume1/DockerAppData/__APP_ID__/config:/config
+      - /Volume1/DockerAppData/__APP_ID__/media/movies:/movies
+      - /Volume1/DockerAppData/__APP_ID__/media/tv:/tv
+      - /Volume1/DockerAppData/__APP_ID__/media/music:/music
+      - /Volume1/DockerAppData/__APP_ID__/media/downloads:/downloads
     # PUID/PGID 1000:1000 (upstream defaults). The image starts
     # as root only to hand /config to PUID:PGID and then restarts
     # itself as that user; running with user 1000:1000 skips the
     # switch entirely, so this package never runs as root.
     # HOLYARRS_UPDATE_CHECK=off: the daily new-version check is
     # off from the first start, so no update request is sent.
-    # TZ=Asia/Tokyo: schedules and log times in local time.
+    # HOLYARRS_SAVE_PATH=/downloads: the folder downloaders
+    # save into, as HolyArrs sees it (also used for manual
+    # imports). TZ=Asia/Tokyo: schedules and log times in
+    # local time.
     environment:
       - PUID=1000
       - PGID=1000
       - TZ=Asia/Tokyo
       - HOLYARRS_UPDATE_CHECK=off
+      - HOLYARRS_SAVE_PATH=/downloads
     # Runs as an unprivileged user (uid/gid 1000:1000). The
     # upstream image documents this form: run with user
     # "<uid>:<gid>" to skip the root-to-user switch.
